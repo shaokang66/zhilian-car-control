@@ -61,6 +61,12 @@ struct SelfKeyView: View {
             }
             if !targetVIN.isEmpty {
                 keySection
+                if !unlocked {
+                    configurationDiagnostics
+                    Section {
+                        refreshVehicleButton
+                    }
+                }
                 if materialReady == true && unlocked {
                     if !configurationReady {
                         Section {
