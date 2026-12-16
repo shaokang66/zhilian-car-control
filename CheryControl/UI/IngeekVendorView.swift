@@ -39,8 +39,37 @@ struct IngeekVendorView: View {
         }
         .navigationTitle("蓝牙钥匙本地配置")
         .onAppear {
-            if let car = model.selected, let profile = DKProfileStore.authorizedProfile(vin: car.vin),
-               let data = try? JSONEncoder().encode(profile) { json = String(decoding: data, as: UTF8.self) }
+            guard let car = model.selected else { return }
+            if let profile = DKProfileStore.authorizedProfile(vin: car.vin),
+               let data = try? JSONEncoder().encode(profile) {
+                json = String(decoding: data, as: UTF8.self)
+                return
+            }
+            let metadata = car.bleMetadata
+            let raw = metadata?.rawIdentifier ?? ""
+            let suffix = (metadata?.bleNameType == 2 && !raw.isEmpty)
+                ? SelfKeyTarget.derivedSuffix(forRaw: raw) : ""
+            let profile = DKProfile(
+                v: 1, vin: car.vin, blePrefix: "CHR", bleSuffix: suffix,
+                rssiThreshold: -78, statusOffset: 8, statusLength: 4,
+                appId: IngeekVendorConstants.appID,
+                companyId: IngeekVendorConstants.companyID,
+                apiBase: IngeekVendorConstants.baseURL,
+                apiPath: IngeekVendorConstants.apiPath,
+                model: metadata?.modelCode ?? car.cloudName, keyId: nil,
+                rawBLEIdentifier: raw.isEmpty ? nil : raw,
+                pairCodeType: metadata?.pairCodeType,
+                bleNameType: metadata?.bleNameType,
+                dkFingerprint: nil, dkParamKey: nil,
+                exp: 4102444800)
+            let encoder = JSONEncoder()
+            encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+            if let data = try? encoder.encode(profile) {
+                json = String(decoding: data, as: UTF8.self)
+            }
+            status = suffix.isEmpty
+                ? "已按当前车辆预填；云端未返回可推导广播名的资料，bleSuffix 仍需核实后填写。"
+                : "已按当前车辆云端资料预填；保存前请核对。dkFingerprint/dkParamKey 仍需合法互操作配置。"
         }
     }
 }
