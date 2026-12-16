@@ -32,7 +32,8 @@ jobs:
           xcodebuild \
             -project CheryControl.xcodeproj \
             -target CheryControl \
-            -configuration Debug \
+            -configuration Release \
+            SWIFT_ACTIVE_COMPILATION_CONDITIONS='DIST_BUILD WIDGETS_DISABLED BLUETOOTH_KEYS_ENABLED' \
             -sdk iphoneos \
             -destination 'generic/platform=iOS' \
             SYMROOT="$PWD/build/Products" \
