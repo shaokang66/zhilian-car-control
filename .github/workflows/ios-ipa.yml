@@ -25,7 +25,8 @@ jobs:
             -configuration Debug \
             -sdk iphoneos \
             -destination 'generic/platform=iOS' \
-            -derivedDataPath build \
+            SYMROOT="$PWD/build/Products" \
+            OBJROOT="$PWD/build/Intermediates" \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY='' \
@@ -35,7 +36,7 @@ jobs:
       - name: Package IPA
         run: |
           set -euo pipefail
-          APP_PATH=$(find build/Build/Products -maxdepth 2 -name 'CheryControl.app' -type d | head -n 1)
+          APP_PATH=$(find build/Products -maxdepth 3 -name 'CheryControl.app' -type d | head -n 1)
           test -n "$APP_PATH"
           echo "APP_PATH=$APP_PATH"
           rm -rf Payload CheryControl-unsigned.ipa
