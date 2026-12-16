@@ -1,0 +1,67 @@
+name: Build iOS IPA
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: Build unsigned app
+        run: |
+          set -euo pipefail
+          xcodebuild \
+            -project CheryControl.xcodeproj \
+            -target CheryControl \
+            -configuration Debug \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY='' \
+            ONLY_ACTIVE_ARCH=NO \
+            build
+
+      - name: Package IPA
+        run: |
+          set -euo pipefail
+          APP_PATH=$(find build/Build/Products -maxdepth 2 -name 'CheryControl.app' -type d | head -n 1)
+          test -n "$APP_PATH"
+          echo "APP_PATH=$APP_PATH"
+          rm -rf Payload CheryControl-unsigned.ipa
+          mkdir Payload
+          cp -R "$APP_PATH" Payload/
+          rm -rf Payload/CheryControl.app/Watch Payload/CheryControl.app/PlugIns Payload/CheryControl.app/_CodeSignature
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' Payload/CheryControl.app/Info.plist
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Payload/CheryControl.app/Info.plist
+          zip -qry CheryControl-unsigned.ipa Payload
+          ls -lh CheryControl-unsigned.ipa
+          shasum -a 256 CheryControl-unsigned.ipa | tee CheryControl-unsigned.ipa.sha256
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: CheryControl-unsigned-IPA
+          path: |
+            CheryControl-unsigned.ipa
+            CheryControl-unsigned.ipa.sha256
+
+      - name: Publish release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG="ipa-${GITHUB_RUN_NUMBER}-${GITHUB_SHA::7}"
+          gh release create "$TAG" CheryControl-unsigned.ipa CheryControl-unsigned.ipa.sha256 \
+            --title "智联车控 unsigned IPA $TAG" \
+            --notes "Unsigned IPA built by GitHub Actions from $GITHUB_SHA. Sign it with your own Apple ID before installing."
