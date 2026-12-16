@@ -19,6 +19,16 @@ jobs:
       - name: Build unsigned app
         run: |
           set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('CheryControl.xcodeproj/project.pbxproj')
+          text = p.read_text()
+          # Build only the iPhone app for sideloading: drop the Watch dependency
+          # and its embed phase from the CheryControl target.
+          text = text.replace('A00000000000000000000023, C00000000000000000000039', 'A00000000000000000000023')
+          text = text.replace('dependencies = (C00000000000000000000033); fileSystemSynchronizedGroups = (A00000000000000000000006', 'dependencies = (); fileSystemSynchronizedGroups = (A00000000000000000000006')
+          p.write_text(text)
+          PY
           xcodebuild \
             -project CheryControl.xcodeproj \
             -target CheryControl \
