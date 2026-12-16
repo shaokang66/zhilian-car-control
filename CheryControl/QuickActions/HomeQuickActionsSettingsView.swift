@@ -18,16 +18,7 @@ struct HomeQuickActionsSettingsView: View {
             }
             Section("已配置 · 拖动排序或左滑删除") {
                 ForEach(items) { item in
-                    NavigationLink {
-                        HomeQuickActionEditor(existing: item) { updated in
-                            if let index = items.firstIndex(where: { $0.id == updated.id }) { items[index] = updated; persist() }
-                        }
-                    } label: {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Label(item.title, systemImage: item.action?.icon ?? "app")
-                            Text(item.displayVehicleName + " · " + String(item.vehicleID.suffix(4)) + " · " + (item.provider?.title ?? "")).font(.caption).foregroundStyle(.secondary)
-                        }
-                    }
+                    quickActionRow(item)
                 }.onMove { items.move(fromOffsets: $0, toOffset: $1); persist() }
                     .onDelete { items.remove(atOffsets: $0); persist() }
             }
@@ -43,6 +34,29 @@ struct HomeQuickActionsSettingsView: View {
         }.navigationTitle("桌面快捷操作").toolbar { EditButton() }
             .onAppear { items = store.load(); enabled = store.enabled; showsVehicleName = store.showsVehicleName }
             .alert("无法保存", isPresented: Binding(get: { failure != nil }, set: { if !$0 { failure = nil } })) { Button("好") {} } message: { Text(failure ?? "") }
+    }
+    @ViewBuilder
+    private func quickActionRow(_ item: HomeQuickAction) -> some View {
+        NavigationLink {
+            HomeQuickActionEditor(existing: item) { updated in
+                if let index = items.firstIndex(where: { $0.id == updated.id }) {
+                    items[index] = updated
+                    persist()
+                }
+            }
+        } label: {
+            VStack(alignment: .leading, spacing: 4) {
+                Label(item.title, systemImage: item.action?.icon ?? "app")
+                Text(quickActionSubtitle(item))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+    private func quickActionSubtitle(_ item: HomeQuickAction) -> String {
+        let suffix: String = String(item.vehicleID.suffix(4))
+        let provider: String = item.provider?.title ?? ""
+        return "\(item.displayVehicleName) · \(suffix) · \(provider)"
     }
     private func refresh() { HomeQuickActionCoordinator.shared.synchronize(model: model) }
     private func persist() {
