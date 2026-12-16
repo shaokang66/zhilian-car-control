@@ -7,6 +7,10 @@ struct TyreStatusStrip: View {
     @Environment(\.dynamicTypeSize) private var dynamicType
     @AppStorage("chery.tyrePressureUnit") private var unitRaw = TyrePressureUnit.bar.rawValue
     private var unit: TyrePressureUnit { TyrePressureUnit(rawValue: unitRaw) ?? .bar }
+    private func accessibilityText(for tyre: TyreReading) -> String {
+        let pressure: String = tyre.pressureText(unit: unit)
+        return "\(tyre.title)胎压 \(pressure) \(unit.rawValue)，胎温 \(tyre.temperatureText)"
+    }
     private func pressureColor(for tyre: TyreReading) -> Color {
         if tyre.warning == true { return .orange }
         if tyre.pressureKPa == nil { return .secondary }
@@ -29,7 +33,7 @@ struct TyreStatusStrip: View {
                 }.padding(.horizontal, 10)
                     .overlay(alignment: .trailing) { if index < readings.count - 1 && !dynamicType.isAccessibilitySize { Rectangle().fill(.white.opacity(0.10)).frame(width: 1, height: 28) } }
                     .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(tyre.title + "胎压 " + tyre.pressureText(unit: unit) + " " + unit.rawValue + "，胎温 " + tyre.temperatureText)
+                    .accessibilityLabel(accessibilityText(for: tyre))
             }
         }.padding(.vertical, embedded ? 0 : 12).background(.white.opacity(embedded ? 0 : 0.055), in: RoundedRectangle(cornerRadius: 18))
     }
